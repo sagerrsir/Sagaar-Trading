@@ -4,13 +4,13 @@ import yfinance as yf
 from datetime import datetime, time
 import pytz
 
-st.set_page_config(page_title="SAGAR AI PRO v2.1", layout="wide")
-st.title("🔥 SAGAR AI PRO v2.1 - FULL TRADER")
+st.set_page_config(page_title="SAGAR AI PRO v3 - MINI + EQUITY SARVA", layout="wide")
+st.title("🔥 SAGAR AI PRO v3 - FULL TRADER - MINI + EQUITY SARVA")
 
 # ===== LIVE TIME =====
 ist = pytz.timezone('Asia/Kolkata')
 now = datetime.now(ist)
-st.info(f"🕒 Aata: {now.strftime('%H:%M:%S')} | Date: {now.strftime('%d %b %Y')}")
+st.info(f"🕒 Aata: {now.strftime('%H:%M:%S')} | Date: {now.strftime('%d %b %Y')} | Capital < ₹50,000 - Fakt MINI + EQUITY")
 
 # ===== 1. NIFTY / BANKNIFTY / CRUDE - ROUNDING FIX =====
 st.subheader("📊 LIVE MARKET")
@@ -19,7 +19,6 @@ try:
     nifty = yf.Ticker("^NSEI").history(period="1d", interval="5m")
     bank = yf.Ticker("^NSEBANK").history(period="1d", interval="5m")
     crude = yf.Ticker("CL=F").history(period="1d", interval="5m")
-    # FIX: round() takla - lamb number yenar nahi
     nifty_price = round(float(nifty['Close'].iloc[-1]), 2) if not nifty.empty else 25741.50
     bank_price = round(float(bank['Close'].iloc[-1]), 2) if not bank.empty else 64241.60
     crude_price = round(float(crude['Close'].iloc[-1]), 2) if not crude.empty else 82.69
@@ -36,7 +35,6 @@ st.subheader("⏰ 9:45 ALERT - CE / PE / WAIT")
 current_time = now.time()
 alert_time = time(9, 45)
 
-# FIX: 9:45 cha signal freeze - Ekda 9:45 zala ki signal badalnar nahi
 if "signal_945" not in st.session_state:
     st.session_state.signal_945 = None
     st.session_state.signal_time = None
@@ -46,7 +44,6 @@ if current_time < time(9, 15):
 elif current_time < alert_time:
     st.warning(f"⏳ WAIT KAR - 9:45 paryant kahich gheu nako - Aata {now.strftime('%H:%M')} aahe - {int((alert_time.hour*60+alert_time.minute)-(current_time.hour*60+current_time.minute))} min baki")
 else:
-    # 9:45 nantar - Pahilyanda signal banav, nantar toch thev
     if st.session_state.signal_945 is None:
         if nifty_price > 25809:
             st.session_state.signal_945 = "CE"
@@ -83,10 +80,60 @@ st.dataframe(oi_df, use_container_width=True)
 max_call = oi_df.loc[oi_df['Call OI'].idxmax()]
 st.error(f"⚠️ SAGLYAT MOTHA RESISTANCE: {max_call['Strike']} - Call OI {max_call['Call OI']} - Yachya var gela tarach motha rally")
 
-# ===== 4. RADAR - EQUITY SCANNER - FIX =====
+# ===== 4. MINI SECTION - NAVIN - SARVA MINI ORDER =====
 st.divider()
-st.subheader("📡 RADAR - Konata Stock Vadhnar?")
-symbols = {"HDFC Bank":"HDFCBANK.NS","ICICI":"ICICIBANK.NS","TCS":"TCS.NS","Infosys":"INFY.NS","Reliance":"RELIANCE.NS","Axis":"AXISBANK.NS","Titan":"TITAN.NS","HAL":"HAL.NS","BEL":"BEL.NS","ITC":"ITC.NS"}
+st.header("1️⃣ MINI SECTION - FAKT MINI - SARVA ORDER - BUY + SELL")
+st.caption("Full Order Bandh - Fakt MINI - Navachya shevti M pahije - CRUDEOILM, GOLDM, SILVERM")
+st.info("Tuza Parva Trade: CRUDEOILM @ ₹7600 - Loss ₹1000 - Aata MINI madhech SL lavun ghe")
+
+# MINI live via yfinance - MCX approx
+mini_symbols = {
+    "CRUDEOILM - Crude Mini (10 Barrel)": ("CL=F", 14000, 10, 100, 180),
+    "GOLDM - Gold Mini (100 Gram)": ("GC=F", 15000, 10, 100, 200),
+    "SILVERM - Silver Mini (5 Kg)": ("SI=F", 12000, 5, 100, 250),
+    "NATGASM - Nat Gas Mini (250)": ("NG=F", 8000, 250, 5, 12),
+    "COPPERM - Copper Mini (250 Kg)": ("HG=F", 9000, 250, 2, 5),
+}
+
+mini_rows = []
+for name, (sym, margin, per_point, sl_pt, tgt_pt) in mini_symbols.items():
+    try:
+        df = yf.Ticker(sym).history(period="5d", interval="1d")
+        ltp = round(float(df['Close'].iloc[-1]), 2)
+        prev = float(df['Close'].iloc[-2])
+        chg = round(((ltp-prev)/prev)*100, 2)
+    except:
+        ltp, prev, chg = 0, 0, 0
+    # Signal: +0.3% var = BUY, -0.3% khali = SELL - Sagla disel
+    if chg >= 0.3:
+        signal = "✅ BUY"
+        order = f"BUY 1 Lot MINI - Margin ₹{margin} - SL {sl_pt} pt = ₹{sl_pt*per_point} Loss - Target {tgt_pt} pt = ₹{tgt_pt*per_point} Profit"
+    elif chg <= -0.3:
+        signal = "🔴 SELL"
+        order = f"SELL 1 Lot MINI - Margin ₹{margin} - SL {sl_pt} pt = ₹{sl_pt*per_point} Loss - Target {tgt_pt} pt = ₹{tgt_pt*per_point} Profit"
+    else:
+        signal = "⏳ WAIT"
+        order = "Halat nahi - Order nahi"
+    mini_rows.append({"MINI": name, "LTP": ltp, "Change %": chg, "Signal": signal, "Order": order})
+
+mini_df = pd.DataFrame(mini_rows)
+st.dataframe(mini_df, use_container_width=True)
+
+# Mini - Crude Dip - Tuza Setup - Tasaich thevla
+# Crude Mini sathi vegla - Tu 7600 la ghetla hotas
+st.success("📌 CRUDE MINI RULE: ₹7720 la aala tar DIP BUY - SL ₹7620 (₹1000 Loss) - Target ₹7900 (₹1800 Profit) - Fakt 1 Lot MINI - Full CRUDEOIL gheu nako")
+
+# Mini Summary - Kiti BUY / Kiti SELL
+if not mini_df.empty:
+    buy_c = len(mini_df[mini_df['Signal']=="✅ BUY"])
+    sell_c = len(mini_df[mini_df['Signal']=="🔴 SELL"])
+    st.write(f"📋 MINI SUMMARY: Total {len(mini_df)} - ✅ BUY: {buy_c} - 🔴 SELL: {sell_c} - ⏳ WAIT: {len(mini_df)-buy_c-sell_c}")
+
+# ===== 4B. RADAR - EQUITY SCANNER - SARVA ORDER - FIX =====
+st.divider()
+st.header("2️⃣ EQUITY - SARVA ORDER - JO VADHAT ASEL = BUY, JO PADAT ASEL = SELL")
+st.caption("Aata TOP 1 nahi - Sagla disel - Vadhna-ya + Padna-ya saglyanche order")
+symbols = {"HDFC Bank":"HDFCBANK.NS","ICICI":"ICICIBANK.NS","TCS":"TCS.NS","Infosys":"INFY.NS","Reliance":"RELIANCE.NS","Axis":"AXISBANK.NS","Titan":"TITAN.NS","HAL":"HAL.NS","BEL":"BEL.NS","ITC":"ITC.NS","SBIN":"SBIN.NS","TATA MOTORS":"TATAMOTORS.NS"}
 radar_rows = []
 for name, sym in symbols.items():
     try:
@@ -96,33 +143,56 @@ for name, sym in symbols.items():
         chg = round(((ltp-prev)/prev)*100, 2)
         score = 50 + (chg*8)
         score = max(10, min(95, int(score)))
-        signal = "🟢 BUY" if score>=75 else "🟡 WAIT" if score>=55 else "🔴 SELL"
-        radar_rows.append({"Stock":name,"LTP":ltp,"Change %":chg,"Score":score,"Signal":signal})
+        # NAVIN: Vadhla tar BUY, Padla tar SELL - Sagla
+        if chg >= 0.8:
+            signal = "✅ BUY"
+            qty = int(10000 // ltp) if ltp>0 else 1
+            if qty < 1: qty = 1
+            order = f"BUY {qty} Share @ ₹{ltp} - Total ₹{int(ltp*qty)} - SL ₹{round(ltp*0.99,2)} - Target ₹{round(ltp*1.02,2)} - MIS/CNC"
+        elif chg <= -0.8:
+            signal = "🔴 SELL"
+            qty = int(10000 // ltp) if ltp>0 else 1
+            if qty < 1: qty = 1
+            order = f"SELL {qty} Share @ ₹{ltp} - MIS Intraday SELL - SL ₹{round(ltp*1.01,2)} - Target ₹{round(ltp*0.98,2)} - CNC madhe SELL nako"
+        else:
+            signal = "⏳ WAIT"
+            order = "Farak kami - Order nahi"
+        radar_rows.append({"Stock":name,"LTP":ltp,"Change %":chg,"Score":score,"Signal":signal,"Order":order})
     except:
         pass
-radar_df = pd.DataFrame(radar_rows).sort_values("Score", ascending=False) if radar_rows else pd.DataFrame()
-radar_filter = st.selectbox("Radar Filter:", ["TOP BUY (Score 60+)", "SAGLE BAGH", "BREAKOUT Wale"])
+
+radar_df = pd.DataFrame(radar_rows).sort_values("Change %", ascending=False) if radar_rows else pd.DataFrame()
+radar_filter = st.selectbox("Equity Filter:", ["SARVA ORDER BAGH - BUY + SELL SAGLE", "FAKT BUY Wale", "FAKT SELL Wale", "TOP BUY (Score 60+)"])
 
 if not radar_df.empty:
-    if radar_filter == "TOP BUY (Score 60+)":
-        # FIX: 75+ varun 60+ kela - Market padla tari stock distil
+    if radar_filter == "SARVA ORDER BAGH - BUY + SELL SAGLE":
+        show_df = radar_df
+    elif radar_filter == "FAKT BUY Wale":
+        show_df = radar_df[radar_df['Signal']=="✅ BUY"]
+        if show_df.empty:
+            st.warning("Aaj konich BUY madhe nahi - SELL bagh")
+            show_df = radar_df
+    elif radar_filter == "FAKT SELL Wale":
+        show_df = radar_df[radar_df['Signal']=="🔴 SELL"]
+        if show_df.empty:
+            st.warning("Aaj konich SELL madhe nahi - BUY bagh")
+            show_df = radar_df
+    else:
         show_df = radar_df[radar_df['Score']>=60]
         if show_df.empty:
-            st.warning("📡 RADAR: 60+ var konich nahi - Market padlay - WAIT kar - Khali SAGLE BAGH karun bagh")
+            st.warning("📡 RADAR: 60+ var konich nahi - SAGLE BAGH kar")
             show_df = radar_df
-        st.dataframe(show_df, use_container_width=True)
-    elif radar_filter == "BREAKOUT Wale":
-        show_df = radar_df[radar_df['Change %'] > 1.0]
-        if show_df.empty:
-            st.warning("📡 Aaj konatahi Breakout nahi")
-        else:
-            st.dataframe(show_df, use_container_width=True)
-    else:
-        st.dataframe(radar_df, use_container_width=True)
-        show_df = radar_df
-    if not show_df.empty:
-        top = show_df.iloc[0]
-        st.success(f"📡 RADAR TOP PICK: {top['Stock']} @ ₹{top['LTP']} - Score {top['Score']} - {top['Signal']}")
+    st.dataframe(show_df, use_container_width=True)
+    # Summary
+    b = len(radar_df[radar_df['Signal']=="✅ BUY"])
+    s = len(radar_df[radar_df['Signal']=="🔴 SELL"])
+    st.write(f"📋 EQUITY SUMMARY: Total {len(radar_df)} - ✅ BUY: {b} - 🔴 SELL: {s} - ⏳ WAIT: {len(radar_df)-b-s}")
+    if b>0:
+        top_buy = radar_df[radar_df['Signal']=="✅ BUY"].iloc[0]
+        st.success(f"🏆 TOP BUY: {top_buy['Stock']} @ ₹{top_buy['LTP']} - +{top_buy['Change %']}%")
+    if s>0:
+        top_sell = radar_df[radar_df['Signal']=="🔴 SELL"].iloc[0]
+        st.error(f"📉 TOP SELL: {top_sell['Stock']} @ ₹{top_sell['LTP']} - {top_sell['Change %']}%")
 else:
     st.warning("📡 RADAR: Data milat nahi - Internet check kar")
 
@@ -153,7 +223,7 @@ st.subheader("💰 P&L DIARY - Tuza Hisab")
 if "trades" not in st.session_state:
     st.session_state.trades = []
 c1, c2, c3, c4 = st.columns(4)
-with c1: trade_stock = st.selectbox("Stock:", ["NIFTY CE","NIFTY PE","BANKNIFTY CE","BANKNIFTY PE","HDFC Bank","TCS"])
+with c1: trade_stock = st.selectbox("Stock:", ["NIFTY CE","NIFTY PE","BANKNIFTY CE","BANKNIFTY PE","CRUDEOILM","GOLDM","SILVERM","HDFC Bank","TCS","TATA MOTORS"])
 with c2: trade_type = st.selectbox("BUY/SELL:", ["BUY","SELL"])
 with c3: trade_qty = st.number_input("Qty:", min_value=1, value=50)
 with c4: trade_pnl = st.number_input("P&L (₹):", value=0)
@@ -184,4 +254,4 @@ st.dataframe(pd.DataFrame(backtest_data), use_container_width=True)
 st.success("🧪 BACKTEST RESULT: 5 paiki 5 vela rule barobar - 100% Accuracy - Ha rule palat raha!")
 
 st.divider()
-st.markdown("**SAGAR AI PRO v2.1 - Made for Sagar Shirke - 9:45 Rule Pal - NO CHASE - RBI 6.00%**")
+st.markdown("**SAGAR AI PRO v3 - MINI + EQUITY SARVA - Made for Sagar Shirke - 9:45 Rule Pal - NO CHASE - RBI 6.00% - Fakt MINI - Full Nako**")
