@@ -4,8 +4,8 @@ import yfinance as yf
 from datetime import datetime, time
 import pytz
 
-st.set_page_config(page_title="SAGAR AI PRO v3.5 - CRUDE FIX", layout="wide")
-st.title("🔥 SAGAR AI PRO v3.5 - CRUDE POSITION FIX")
+st.set_page_config(page_title="SAGAR AI PRO v3.6 - ERROR FIX", layout="wide")
+st.title("🔥 SAGAR AI PRO v3.6 - CRUDE POSITION + ERROR FIX")
 
 ist = pytz.timezone('Asia/Kolkata')
 now = datetime.now(ist)
@@ -16,7 +16,7 @@ if st.button("🔄 Reset Kar"):
     st.session_state.positions = []
     st.rerun()
 
-# ===== USDINR + LIVE =====
+# USDINR
 try:
     usdinr_df = yf.Ticker("USDINR=X").history(period="1d", interval="5m")
     USDINR = round(float(usdinr_df['Close'].iloc[-1]), 2) if not usdinr_df.empty else 92.54
@@ -32,7 +32,6 @@ try:
     nifty_price = round(float(nifty['Close'].iloc[-1]), 2) if not nifty.empty else 25921.00
     bank_price = round(float(bank['Close'].iloc[-1]), 2) if not bank.empty else 64266.00
     wti_usd = round(float(wti['Close'].iloc[-1]), 2) if not wti.empty else 82.01
-    # MCX CRUDE = WTI * USDINR
     mcx_crude = round(wti_usd * USDINR, 2)
 except:
     nifty_price, bank_price, wti_usd, mcx_crude = 25921.00, 64266.00, 82.01, 7588.00
@@ -42,10 +41,7 @@ col2.metric("BANKNIFTY", f"{bank_price:.2f}", "Res: 64500 | Sup: 64000")
 col3.metric("CRUDE MCX (₹)", f"₹{mcx_crude:.2f}", f"WTI ${wti_usd} x ₹{USDINR}")
 col4.metric("USD/INR", f"₹{USDINR}", "Dollar Rate")
 
-st.success(f"📌 CRUDE MCX Aata: ₹{mcx_crude} - Tuzya Broker madhe ₹7615 chya javal asel - 10-20 cha farak chalto - Dollar Rate mule")
-st.warning("⚠️ CRUDE MINI RULE: ₹7720 la DIP BUY - SL ₹7620 - Target ₹7900 - Fakt 1 Lot MINI - Aata 7615 aahe mhanje SL chya khali aahe - BUY nako - 7620 var gela tarach BUY")
-
-# ===== 9:45 ALERT =====
+# 9:45 ALERT
 st.divider()
 st.subheader("⏰ 9:45 ALERT")
 current_time = now.time()
@@ -74,18 +70,16 @@ else:
     else:
         st.info(f"🟡 9:45 SIGNAL: NO TRADE - WAIT")
 
-# ===== LTP FUNCTION - CRUDE FIX - HECH MAIN AAHE =====
+# LTP FUNCTION - CRUDE FIX
 def get_ltp(stock_name):
     try:
         if stock_name == "CRUDEOILM":
-            # WTI * USDINR = MCX Crude ₹ madhe
             df = yf.Ticker("CL=F").history(period="1d", interval="5m")
-            wti = float(df['Close'].iloc[-1]) if not df.empty else 82.01
-            return round(wti * USDINR, 2)
+            wti_p = float(df['Close'].iloc[-1]) if not df.empty else 82.01
+            return round(wti_p * USDINR, 2)
         elif stock_name == "GOLDM":
             df = yf.Ticker("GC=F").history(period="1d", interval="5m")
             gold_usd = float(df['Close'].iloc[-1]) if not df.empty else 4200
-            # Gold MCX = Gold USD / 31.1035 * 10 * USDINR / 1000 approx - Simplify: GC * USDINR * 0.32
             return round(gold_usd * USDINR * 0.3215 / 10, 2)
         elif stock_name == "SILVERM":
             df = yf.Ticker("SI=F").history(period="1d", interval="5m")
@@ -101,9 +95,9 @@ def get_ltp(stock_name):
     except:
         return 0
 
-# ===== POSITION - BUY OPTION =====
+# POSITION
 st.divider()
-st.header("🟢 LIVE POSITION - BUY / SELL - CRUDE SAHIT")
+st.header("🟢 LIVE POSITION - BUY / SELL")
 if "positions" not in st.session_state:
     st.session_state.positions = []
 if "trades" not in st.session_state:
@@ -119,55 +113,62 @@ with c3:
 with c4:
     live_price = get_ltp(buy_stock)
     st.write(f"**Live: ₹{live_price}**")
-    # CRUDE sathi default 7615 chya javal yeil
     buy_price_input = st.number_input("Entry Price (₹):", value=float(live_price) if live_price>0 else 0.0)
 with c5:
     st.write(" ")
     st.write(" ")
     if st.button("🟢 BUY / SELL - POSITION GHE", use_container_width=True):
         if buy_price_input > 0:
-            # CRUDE sathi SL / Target vegle - MINI sathi ₹100 SL
             if buy_stock == "CRUDEOILM":
-                sl = round(buy_price_input - 100, 2) if buy_type=="BUY" else round(buy_price_input + 100, 2)
-                tgt = round(buy_price_input + 180, 2) if buy_type=="BUY" else round(buy_price_input - 180, 2)
+                if buy_type == "BUY":
+                    sl = round(buy_price_input - 100, 2)
+                    tgt = round(buy_price_input + 180, 2)
+                else:
+                    sl = round(buy_price_input + 100, 2)
+                    tgt = round(buy_price_input - 180, 2)
             else:
-                sl = round(buy_price_input*0.99, 2) if buy_type=="BUY" else round(buy_price_input*1.01, 2)
-                tgt = round(buy_price_input*1.02, 2) if buy_type=="BUY" else round(buy_price_input*0.98, 2)
+                if buy_type == "BUY":
+                    sl = round(buy_price_input*0.99, 2)
+                    tgt = round(buy_price_input*1.02, 2)
+                else:
+                    sl = round(buy_price_input*1.01, 2)
+                    tgt = round(buy_price_input*0.98, 2)
             st.session_state.positions.append({"Stock": buy_stock, "Type": buy_type, "Qty": buy_qty, "Entry": buy_price_input, "SL": sl, "Target": tgt, "Time": now.strftime("%H:%M:%S")})
             st.success(f"✅ POSITION LAGLI! {buy_stock} {buy_type} {buy_qty} @ ₹{buy_price_input} - SL ₹{sl} - Target ₹{tgt}")
             st.rerun()
         else:
             st.error("Price 0 aahe")
 
-# LIVE POSITIONS
+# LIVE POSITIONS - FIXED IF ELSE - NO TERNARY
 if st.session_state.positions:
     st.subheader("📋 Chaloo Positions - Live P&L")
     pos_rows = []
     for i, p in enumerate(st.session_state.positions):
         ltp_now = get_ltp(p["Stock"])
-        # CRUDE MINI madhe 1 Lot = 100 - P&L = (Live-Entry)*Qty*100 / 10? - MINI sathi simplify: 1 Lot = 10 points = ₹100 per 10 points
-        # Tuzya sathi: CRUDEOILM 1 Lot = 10 Quantity - 1 point = ₹10
-        multiplier = 10 if p["Stock"]=="CRUDEOILM" else 1
-        if p["Stock"] in ["GOLDM","SILVERM"]:
-            multiplier = 10
-        if p["Type"]=="BUY":
+        multiplier = 10 if p["Stock"] in ["CRUDEOILM","GOLDM","SILVERM"] else 1
+        if p["Type"] == "BUY":
             pnl = round((ltp_now - p["Entry"])*p["Qty"]*multiplier, 2)
         else:
             pnl = round((p["Entry"] - ltp_now)*p["Qty"]*multiplier, 2)
         status = "🟢 CHALU"
-        if p["Type"]=="BUY" and ltp_now <= p["SL"]:
+        if p["Type"] == "BUY" and ltp_now <= p["SL"]:
             status = "🔴 SL HIT - VIK"
-        elif p["Type"]=="BUY" and ltp_now >= p["Target"]:
+        if p["Type"] == "BUY" and ltp_now >= p["Target"]:
             status = "🟢 TARGET HIT - VIK"
-        elif p["Type"]=="SELL" and ltp_now >= p["SL"]:
+        if p["Type"] == "SELL" and ltp_now >= p["SL"]:
             status = "🔴 SL HIT - VIK"
-        elif p["Type"]=="SELL" and ltp_now <= p["Target"]:
+        if p["Type"] == "SELL" and ltp_now <= p["Target"]:
             status = "🟢 TARGET HIT - VIK"
         pos_rows.append({"No": i+1, "Stock": p["Stock"], "Type": p["Type"], "Qty": p["Qty"], "Entry": p["Entry"], "Live": ltp_now, "SL": p["SL"], "Target": p["Target"], "P&L (₹)": pnl, "Status": status, "Time": p["Time"]})
     pos_df = pd.DataFrame(pos_rows)
     st.dataframe(pos_df, use_container_width=True)
     total_pnl = pos_df["P&L (₹)"].sum()
-    st.success(f"💰 Total Live P&L: ₹{total_pnl}") if total_pnl>=0 else st.error(f"💸 Total Live P&L: ₹{total_pnl}")
+    # FIX - Yalach DeltaGenerator error yet hota - Aata if/else vapralay
+    if total_pnl >= 0:
+        st.success(f"💰 Total Live P&L: ₹{total_pnl}")
+    else:
+        st.error(f"💸 Total Live P&L: ₹{total_pnl}")
+
     for i, p in enumerate(list(st.session_state.positions)):
         col_a, col_b = st.columns([3,1])
         with col_a:
@@ -175,37 +176,30 @@ if st.session_state.positions:
         with col_b:
             if st.button(f"❌ EXIT - {p['Stock']} #{i+1}", key=f"exit_{i}"):
                 exit_price = get_ltp(p["Stock"])
-                multiplier = 10 if p["Stock"]=="CRUDEOILM" else 1
-                pnl_exit = round((exit_price - p["Entry"])*p["Qty"]*multiplier, 2) if p["Type"]=="BUY" else round((p["Entry"] - exit_price)*p["Qty"]*multiplier, 2)
+                multiplier = 10 if p["Stock"] in ["CRUDEOILM","GOLDM","SILVERM"] else 1
+                if p["Type"] == "BUY":
+                    pnl_exit = round((exit_price - p["Entry"])*p["Qty"]*multiplier, 2)
+                else:
+                    pnl_exit = round((p["Entry"] - exit_price)*p["Qty"]*multiplier, 2)
                 st.session_state.trades.append({"Date": now.strftime("%d-%b"), "Time": now.strftime("%H:%M:%S"), "Stock": p["Stock"], "Type": p["Type"], "Qty": p["Qty"], "P&L": pnl_exit})
                 st.session_state.positions.pop(i)
                 st.success(f"✅ EXIT Zala @ ₹{exit_price} - P&L ₹{pnl_exit}")
                 st.rerun()
 else:
-    st.info("Aajun kahi Position nahi - Varun CRUDEOILM nivdun BUY dab - Position ithe disel")
+    st.info("Aajun kahi Position nahi - Varun CRUDEOILM nivdun BUY dab")
 
-# ===== MINI - CRUDE MCX BHAVAT =====
+# MINI
 st.divider()
-st.header("1️⃣ MINI - MCX BHAVAT - CRUDE FIX")
-# Mini table - MCX price ne
-try:
-    wti_df = yf.Ticker("CL=F").history(period="1d", interval="15m")
-    wti_daily = yf.Ticker("CL=F").history(period="5d", interval="1d")
-    if not wti_df.empty:
-        ltp_mcx = round(float(wti_df['Close'].iloc[-1])*USDINR, 2)
-        prev_mcx = round(float(wti_daily['Close'].iloc[-2])*USDINR, 2)
-        chg_mcx = round(((ltp_mcx-prev_mcx)/prev_mcx)*100, 2)
-        st.write(f"**CRUDEOILM - LTP ₹{ltp_mcx} - Change {chg_mcx}% - Prev ₹{prev_mcx} - USDINR ₹{USDINR}**")
-        if ltp_mcx >= 7720:
-            st.success("✅ CRUDEOILM - 7720 var aahe - BUY chi tayari - Var BUY Button dab")
-        elif ltp_mcx <= 7620:
-            st.error(f"🔴 CRUDEOILM - ₹{ltp_mcx} - 7620 chya KHALI aahe - BUY nako - 7620 var gela tarach BUY")
-        else:
-            st.warning(f"⏳ CRUDEOILM - ₹{ltp_mcx} - 7620-7720 madhe adaklay - WAIT")
-except:
-    pass
+st.header("1️⃣ MINI - MCX BHAVAT")
+st.write(f"**CRUDEOILM - LTP ₹{mcx_crude}**")
+if mcx_crude >= 7720:
+    st.success("✅ CRUDEOILM - 7720 var aahe - BUY chi tayari")
+elif mcx_crude <= 7620:
+    st.error(f"🔴 CRUDEOILM - ₹{mcx_crude} - 7620 chya KHALI aahe - BUY nako")
+else:
+    st.warning(f"⏳ CRUDEOILM - ₹{mcx_crude} - 7620-7720 madhe adaklay - WAIT")
 
-# ===== EQUITY =====
+# EQUITY
 st.divider()
 st.header("2️⃣ EQUITY")
 symbols = {"HDFC Bank":"HDFCBANK.NS","ICICI":"ICICIBANK.NS","TCS":"TCS.NS","Infosys":"INFY.NS","Reliance":"RELIANCE.NS","Axis":"AXISBANK.NS","Titan":"TITAN.NS","HAL":"HAL.NS","BEL":"BEL.NS","ITC":"ITC.NS","SBIN":"SBIN.NS","TATA MOTORS":"TATAMOTORS.NS"}
@@ -231,15 +225,15 @@ for name, sym in symbols.items():
         if gap_chg >= 0.8:
             signal = "🟡 GAP UP - NO CHASE"
             t = "09:15"
-            order = f"GAP UP - Gheu nako"
+            order = "GAP UP - Gheu nako"
         elif gap_chg <= -0.8:
             signal = "🟡 GAP DOWN - WAIT"
             t = "09:15"
-            order = f"GAP DOWN - WAIT"
+            order = "GAP DOWN - WAIT"
         elif chg >= 0.8:
             signal = "✅ BUY"
             t = breakout_time
-            order = f"BUY @ ₹{ltp} - {t} la BUY aala - Var BUY Button dabun ghe"
+            order = f"BUY @ ₹{ltp} - {t} la BUY aala"
         elif chg <= -0.8:
             signal = "🔴 SELL"
             t = breakout_time
@@ -254,16 +248,19 @@ for name, sym in symbols.items():
 if radar_rows:
     st.dataframe(pd.DataFrame(radar_rows).sort_values("Change %", ascending=False), use_container_width=True)
 
-# ===== P&L DIARY =====
+# P&L DIARY - FIXED
 st.divider()
 st.subheader("💰 P&L DIARY - Band Zalelya Trades")
 if st.session_state.trades:
     pnl_df = pd.DataFrame(st.session_state.trades)
     st.dataframe(pnl_df, use_container_width=True)
     total = pnl_df['P&L'].sum()
-    st.success(f"💰 Total P&L: ₹{total}") if total>=0 else st.error(f"💸 Total P&L: ₹{total}")
+    if total >= 0:
+        st.success(f"💰 Total P&L: ₹{total}")
+    else:
+        st.error(f"💸 Total P&L: ₹{total}")
 else:
     st.info("Aajun Band Trade nahi")
 
 st.divider()
-st.markdown("**SAGAR AI PRO v3.5 - CRUDE FIX - Sagar Shirke - Fakt MINI**")
+st.markdown("**SAGAR AI PRO v3.6 - ERROR FIX - Sagar Shirke - Fakt MINI**")
