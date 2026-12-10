@@ -4,19 +4,19 @@ import yfinance as yf
 from datetime import datetime, time
 import pytz
 
-st.set_page_config(page_title="SAGAR AI PRO v3.3 - GAP UP FIX", layout="wide")
-st.title("🔥 SAGAR AI PRO v3.3 - MINI + EQUITY - GAP UP FIX")
+st.set_page_config(page_title="SAGAR AI PRO v3.4 - BUY BUTTON", layout="wide")
+st.title("🔥 SAGAR AI PRO v3.4 - BUY BUTTON + POSITION")
 
-# ===== LIVE TIME =====
 ist = pytz.timezone('Asia/Kolkata')
 now = datetime.now(ist)
-st.info(f"🕒 Aata: {now.strftime('%H:%M:%S')} | Date: {now.strftime('%d %b %Y')} | Ratri Time baghu nako - Sakali 9:30-11:00 madhech bagh")
+st.info(f"🕒 Aata: {now.strftime('%H:%M:%S')} | Date: {now.strftime('%d %b %Y')}")
 
 if st.button("🔄 Udya Sathi Reset Kar"):
     st.session_state.signal_945 = None
+    st.session_state.positions = []
     st.rerun()
 
-# ===== 1. LIVE MARKET =====
+# ===== LIVE MARKET =====
 st.subheader("📊 LIVE MARKET")
 col1, col2, col3 = st.columns(3)
 try:
@@ -29,19 +29,13 @@ try:
 except:
     nifty_price, bank_price, crude_price = 25921.00, 64266.00, 81.12
 
-col1.metric("NIFTY", f"{nifty_price:.2f}", "Res: 26000 / 26150 | Sup: 25800 / 25747")
-col2.metric("BANKNIFTY", f"{bank_price:.2f}", "Res: 64500 / 64795 | Sup: 64000 / 63750")
-col3.metric("CRUDE WTI", f"${crude_price:.2f}", "Padtoy - India sathi changla")
+col1.metric("NIFTY", f"{nifty_price:.2f}", "Res: 26000 | Sup: 25800")
+col2.metric("BANKNIFTY", f"{bank_price:.2f}", "Res: 64500 | Sup: 64000")
+col3.metric("CRUDE WTI", f"${crude_price:.2f}", "Padtoy - Changla")
 
-# ===== PRE-MARKET SCORE =====
+# ===== 9:45 ALERT =====
 st.divider()
-st.subheader("📊 PRE-MARKET SCORE - 8 DEC")
-st.info("GIFT NIFTY ~26042 (+52) | Crude Down | Bank Strong | FII Selling + Fed Meeting = Cautiously Bullish - Score: 62/100")
-st.write("**FINAL LINE: 9:45 paryant WAIT - NIFTY 25809 var tikla tarach CE, 25483 khali gela tarach PE - Nahi tar NO TRADE**")
-
-# ===== 2. 9:45 ALERT =====
-st.divider()
-st.subheader("⏰ 9:45 ALERT - CE / PE / WAIT")
+st.subheader("⏰ 9:45 ALERT")
 current_time = now.time()
 alert_time = time(9, 45)
 if "signal_945" not in st.session_state:
@@ -50,8 +44,7 @@ if "signal_945" not in st.session_state:
 if current_time < time(9, 15):
     st.warning("⏳ Market ughadla nahi - 9:45 paryant WAIT")
 elif current_time < alert_time:
-    mins = int((alert_time.hour*60+alert_time.minute)-(current_time.hour*60+current_time.minute))
-    st.warning(f"⏳ WAIT KAR - 9:45 paryant kahich gheu nako - Aata {now.strftime('%H:%M')} - {mins} min baki")
+    st.warning(f"⏳ WAIT KAR - 9:45 paryant kahich gheu nako - Aata {now.strftime('%H:%M')}")
 else:
     if st.session_state.signal_945 is None:
         if nifty_price > 25809:
@@ -63,82 +56,117 @@ else:
         st.session_state.signal_time = now.strftime('%H:%M:%S')
     sig = st.session_state.signal_945
     if sig == "CE":
-        st.success(f"🚀 9:45 SIGNAL (Freeze {st.session_state.signal_time}): 25800 CE BUY - SL: 25600 - Target: 25990 / 26100")
+        st.success(f"🚀 9:45 SIGNAL: 25800 CE BUY - SL: 25600 - Target: 25990 / 26100")
     elif sig == "PE":
-        st.error(f"🔻 9:45 SIGNAL (Freeze {st.session_state.signal_time}): 25450 PE BUY - SL: 25730 - Target: 25200 / 25000")
+        st.error(f"🔻 9:45 SIGNAL: 25450 PE BUY - SL: 25730 - Target: 25200 / 25000")
     else:
-        st.info(f"🟡 9:45 SIGNAL (Freeze {st.session_state.signal_time}): NO TRADE - WAIT")
+        st.info(f"🟡 9:45 SIGNAL: NO TRADE - WAIT")
 
-# ===== 3. OPTION CHAIN =====
+# ===== POSITIONS - NAVIN - BUY OPTION ITHE AAHE =====
 st.divider()
-st.subheader("📡 OPTION CHAIN RADAR")
-oi_data = [
-    {"Strike": 25400, "Call OI": 120000, "Put OI": 450000, "Signal": "🟢 Strong Support"},
-    {"Strike": 25500, "Call OI": 180000, "Put OI": 380000, "Signal": "🟢 Support"},
-    {"Strike": 25800, "Call OI": 320000, "Put OI": 210000, "Signal": "🟡 Resistance"},
-    {"Strike": 26000, "Call OI": 850000, "Put OI": 90000, "Signal": "🔴 Mothi Bhint - 26000"},
-    {"Strike": 26200, "Call OI": 600000, "Put OI": 50000, "Signal": "🔴 Resistance"},
-]
-st.dataframe(pd.DataFrame(oi_data), use_container_width=True)
+st.header("🟢 LIVE POSITION - BUY / SELL OPTION")
+st.caption("Day madhe Position milali ki ithe BUY dabaycha - Position lagel - P&L live disel")
 
-# ===== 4. MINI - GAP FIX =====
-st.divider()
-st.header("1️⃣ MINI - FAKT MINI - GAP FIX")
-st.caption("Fakt MINI - M walach ghe")
-mini_symbols = {
-    "CRUDEOILM": ("CL=F", 14000, 10, 100, 180),
-    "GOLDM": ("GC=F", 15000, 10, 100, 200),
-    "SILVERM": ("SI=F", 12000, 5, 100, 250),
-    "NATGASM": ("NG=F", 8000, 250, 5, 12),
-    "COPPERM": ("HG=F", 9000, 250, 2, 5),
-}
-mini_rows = []
-for name, (sym, margin, per_point, sl_pt, tgt_pt) in mini_symbols.items():
+if "positions" not in st.session_state:
+    st.session_state.positions = []
+if "trades" not in st.session_state:
+    st.session_state.trades = []
+
+# LTP kadhayla function
+def get_ltp(sym):
     try:
-        df_intra = yf.Ticker(sym).history(period="1d", interval="15m")
-        df_daily = yf.Ticker(sym).history(period="5d", interval="1d")
-        if df_intra.empty or df_daily.empty:
-            continue
-        ltp = round(float(df_intra['Close'].iloc[-1]), 2)
-        day_open = float(df_intra['Open'].iloc[0])
-        prev = float(df_daily['Close'].iloc[-2])
-        chg = round(((ltp-prev)/prev)*100, 2)
-        gap = ((day_open - prev)/prev)*100
-        bt = "-"
-        for idx, row in df_intra.iterrows():
-            c = ((row['Close'] - prev) / prev) * 100
-            if c >= 0.3 or c <= -0.3:
-                bt = idx.strftime("%H:%M")
-                break
-        if gap >= 0.3:
-            signal = "🟡 GAP UP - NO CHASE"
-            order = f"GAP UP ughadla - Aata gheu nako - Dip yeude"
-        elif gap <= -0.3:
-            signal = "🟡 GAP DOWN - WAIT"
-            order = f"GAP DOWN ughadla - WAIT"
-        elif chg >= 0.3:
-            signal = "✅ BUY"
-            order = f"BUY 1 Lot - {bt} la BUY aala - SL ₹{sl_pt*per_point} - Target ₹{tgt_pt*per_point}"
-        elif chg <= -0.3:
-            signal = "🔴 SELL"
-            order = f"SELL 1 Lot - {bt} la SELL aala - SL ₹{sl_pt*per_point} - Target ₹{tgt_pt*per_point}"
-        else:
-            signal = "⏳ WAIT"
-            bt = "-"
-            order = "Order nahi"
-        mini_rows.append({"MINI": name, "LTP": ltp, "Change %": chg, "Signal": signal, "BUY/SELL Time": bt, "Order": order})
+        df = yf.Ticker(sym).history(period="1d", interval="5m")
+        return round(float(df['Close'].iloc[-1]), 2) if not df.empty else 0
     except:
-        pass
-if mini_rows:
-    st.dataframe(pd.DataFrame(mini_rows), use_container_width=True)
-st.success("📌 CRUDE MINI RULE: ₹7720 DIP BUY - SL ₹7620 - Target ₹7900 - Fakt 1 Lot MINI")
+        return 0
 
-# ===== 5. EQUITY - GAP UP FIX - FINAL =====
+# ===== BUY FORM =====
+c1, c2, c3, c4, c5 = st.columns(5)
+with c1:
+    buy_stock = st.selectbox("Stock Nivad:", ["SBIN","HDFC Bank","ICICI","TCS","Infosys","Reliance","Axis","Titan","HAL","BEL","ITC","TATA MOTORS","NIFTY CE","NIFTY PE","CRUDEOILM","GOLDM","SILVERM"])
+with c2:
+    buy_type = st.selectbox("BUY / SELL:", ["BUY","SELL"])
+with c3:
+    buy_qty = st.number_input("Qty:", min_value=1, value=10)
+with c4:
+    # Live LTP dakhav
+    sym_map = {"SBIN":"SBIN.NS","HDFC Bank":"HDFCBANK.NS","ICICI":"ICICIBANK.NS","TCS":"TCS.NS","Infosys":"INFY.NS","Reliance":"RELIANCE.NS","Axis":"AXISBANK.NS","Titan":"TITAN.NS","HAL":"HAL.NS","BEL":"BEL.NS","ITC":"ITC.NS","TATA MOTORS":"TATAMOTORS.NS","NIFTY CE":"^NSEI","NIFTY PE":"^NSEI","CRUDEOILM":"CL=F","GOLDM":"GC=F","SILVERM":"SI=F"}
+    live_price = get_ltp(sym_map.get(buy_stock, "SBIN.NS"))
+    st.write(f"**Live: ₹{live_price}**")
+    buy_price_input = st.number_input("Entry Price (₹):", value=float(live_price) if live_price>0 else 0.0)
+with c5:
+    st.write(" ")
+    st.write(" ")
+    # HAACH TO BUY BUTTON - JO AD HOT NAVTA
+    if st.button("🟢 BUY / SELL - POSITION GHE", use_container_width=True):
+        if buy_price_input > 0:
+            sl = round(buy_price_input*0.99, 2) if buy_type=="BUY" else round(buy_price_input*1.01, 2)
+            tgt = round(buy_price_input*1.02, 2) if buy_type=="BUY" else round(buy_price_input*0.98, 2)
+            st.session_state.positions.append({"Stock": buy_stock, "Type": buy_type, "Qty": buy_qty, "Entry": buy_price_input, "SL": sl, "Target": tgt, "Time": now.strftime("%H:%M:%S")})
+            st.success(f"✅ POSITION LAGLI! {buy_stock} {buy_type} {buy_qty} @ ₹{buy_price_input} - SL ₹{sl} - Target ₹{tgt}")
+            st.rerun()
+        else:
+            st.error("Price 0 aahe - Live price yeude")
+
+# ===== LIVE POSITIONS TABLE + EXIT BUTTON =====
+if st.session_state.positions:
+    st.subheader("📋 Chaloo Positions - Live P&L")
+    pos_rows = []
+    for i, p in enumerate(st.session_state.positions):
+        sym = sym_map.get(p["Stock"], "SBIN.NS")
+        ltp_now = get_ltp(sym)
+        # NIFTY CE/PE sathi NIFTY price vapra
+        if p["Stock"] in ["NIFTY CE","NIFTY PE"]:
+            ltp_now = nifty_price
+        if p["Type"]=="BUY":
+            pnl = round((ltp_now - p["Entry"])*p["Qty"], 2)
+        else:
+            pnl = round((p["Entry"] - ltp_now)*p["Qty"], 2)
+        # SL / Target hit?
+        status = "🟢 CHALU"
+        if p["Type"]=="BUY" and ltp_now <= p["SL"]:
+            status = "🔴 SL HIT - VIK"
+        elif p["Type"]=="BUY" and ltp_now >= p["Target"]:
+            status = "🟢 TARGET HIT - VIK"
+        elif p["Type"]=="SELL" and ltp_now >= p["SL"]:
+            status = "🔴 SL HIT - VIK"
+        elif p["Type"]=="SELL" and ltp_now <= p["Target"]:
+            status = "🟢 TARGET HIT - VIK"
+        pos_rows.append({"No": i+1, "Stock": p["Stock"], "Type": p["Type"], "Qty": p["Qty"], "Entry": p["Entry"], "Live": ltp_now, "SL": p["SL"], "Target": p["Target"], "P&L (₹)": pnl, "Status": status, "Time": p["Time"]})
+    pos_df = pd.DataFrame(pos_rows)
+    st.dataframe(pos_df, use_container_width=True)
+    total_pnl = pos_df["P&L (₹)"].sum()
+    if total_pnl >= 0:
+        st.success(f"💰 Total Live P&L: ₹{total_pnl}")
+    else:
+        st.error(f"💸 Total Live P&L: ₹{total_pnl}")
+
+    # EXIT BUTTONS - Pratyek position sathi
+    st.write("**Position Band Karaychi asel tar khalcha Button dab:**")
+    for i, p in enumerate(list(st.session_state.positions)):
+        col_a, col_b = st.columns([3,1])
+        with col_a:
+            st.write(f"{i+1}. {p['Stock']} {p['Type']} {p['Qty']} @ ₹{p['Entry']}")
+        with col_b:
+            if st.button(f"❌ EXIT - {p['Stock']} #{i+1}", key=f"exit_{i}"):
+                sym = sym_map.get(p["Stock"], "SBIN.NS")
+                exit_price = get_ltp(sym)
+                if p["Stock"] in ["NIFTY CE","NIFTY PE"]:
+                    exit_price = nifty_price
+                if p["Type"]=="BUY":
+                    pnl_exit = round((exit_price - p["Entry"])*p["Qty"], 2)
+                else:
+                    pnl_exit = round((p["Entry"] - exit_price)*p["Qty"], 2)
+                st.session_state.trades.append({"Date": now.strftime("%d-%b"), "Time": now.strftime("%H:%M:%S"), "Stock": p["Stock"], "Type": p["Type"], "Qty": p["Qty"], "P&L": pnl_exit})
+                st.session_state.positions.pop(i)
+                st.success(f"✅ EXIT Zala @ ₹{exit_price} - P&L ₹{pnl_exit}")
+                st.rerun()
+else:
+    st.info("Aajun kahi Position nahi - Varun Stock nivdun BUY dab - Position ithe disel")
+
+# ===== EQUITY - GAP FIX =====
 st.divider()
 st.header("2️⃣ EQUITY - KHARA BREAKOUT TIME + GAP UP FIX")
-st.caption("Aata 23:30 nahi yenar - Jevha vadhla tevha chi vel yeil - GAP UP asel tar NO CHASE disel")
-st.warning("⚠️ 09:15 la BUY aala mhanje Sakalich vadhlela - Aata gheu nako - Dip yeude - Khara BUY mhanje 09:15 nantar vadhlela - Jasa 10:20")
-
 symbols = {"HDFC Bank":"HDFCBANK.NS","ICICI":"ICICIBANK.NS","TCS":"TCS.NS","Infosys":"INFY.NS","Reliance":"RELIANCE.NS","Axis":"AXISBANK.NS","Titan":"TITAN.NS","HAL":"HAL.NS","BEL":"BEL.NS","ITC":"ITC.NS","SBIN":"SBIN.NS","TATA MOTORS":"TATAMOTORS.NS"}
 radar_rows = []
 for name, sym in symbols.items():
@@ -153,8 +181,6 @@ for name, sym in symbols.items():
         chg = round(((ltp-prev_close)/prev_close)*100, 2)
         score = max(10, min(95, int(50 + (chg*8))))
         gap_chg = ((day_open - prev_close)/prev_close)*100
-
-        # Khara Time - Pahilyanda 0.8% kadhi vadhla?
         breakout_time = "-"
         for idx, row in df_intra.iterrows():
             c = ((row['Close'] - prev_close) / prev_close) * 100
@@ -162,118 +188,52 @@ for name, sym in symbols.items():
                 bt_ist = idx.tz_convert('Asia/Kolkata') if idx.tzinfo else idx
                 breakout_time = bt_ist.strftime("%H:%M")
                 break
-
-        # GAP UP FIX - HECH MAIN AAHE
         if gap_chg >= 0.8:
             signal = "🟡 GAP UP - NO CHASE"
             t = "09:15"
-            order = f"GAP UP ughadla - Sakalich vadhlela - Aata gheu nako - Dip @ ₹{round(prev_close*1.005,2)} la ghe"
+            order = f"GAP UP - Aata gheu nako - Dip @ ₹{round(prev_close*1.005,2)} la ghe"
         elif gap_chg <= -0.8:
             signal = "🟡 GAP DOWN - WAIT"
             t = "09:15"
-            order = f"GAP DOWN ughadla - Padlela - Aata SELL nako - Upar yeude"
+            order = f"GAP DOWN - WAIT"
         elif chg >= 0.8:
             signal = "✅ BUY"
             t = breakout_time
             qty = int(10000 // ltp) if ltp>0 else 1
-            if qty < 1: qty = 1
-            order = f"BUY {qty} Share @ ₹{ltp} - {t} la BUY aala - Total ₹{int(ltp*qty)} - SL ₹{round(ltp*0.99,2)} - Target ₹{round(ltp*1.02,2)} - MIS/CNC"
+            order = f"BUY {qty} @ ₹{ltp} - {t} la BUY aala - SL ₹{round(ltp*0.99,2)} - Target ₹{round(ltp*1.02,2)} - Var BUY Button dabun ghe"
         elif chg <= -0.8:
             signal = "🔴 SELL"
             t = breakout_time
             qty = int(10000 // ltp) if ltp>0 else 1
-            if qty < 1: qty = 1
-            order = f"SELL {qty} Share @ ₹{ltp} - {t} la SELL aala - MIS SELL - SL ₹{round(ltp*1.01,2)} - Target ₹{round(ltp*0.98,2)}"
+            order = f"SELL {qty} @ ₹{ltp} - {t} la SELL aala - SL ₹{round(ltp*1.01,2)} - Target ₹{round(ltp*0.98,2)}"
         else:
             signal = "⏳ WAIT"
             t = "-"
-            order = "Farak kami - Order nahi"
+            order = "Farak kami"
         radar_rows.append({"Stock":name,"LTP":ltp,"9:15 Open":day_open,"Change %":chg,"Score":score,"Signal":signal,"BUY/SELL Time":t,"Order":order})
     except:
         pass
-
 radar_df = pd.DataFrame(radar_rows).sort_values("Change %", ascending=False) if radar_rows else pd.DataFrame()
-radar_filter = st.selectbox("Equity Filter:", ["SARVA ORDER BAGH - BUY + SELL SAGLE", "FAKT BUY Wale", "FAKT SELL Wale", "FAKT GAP UP Wale"])
-
 if not radar_df.empty:
-    if radar_filter == "FAKT BUY Wale":
-        show_df = radar_df[radar_df['Signal']=="✅ BUY"]
-        if show_df.empty:
-            st.warning("Aaj khara BUY konich nahi - GAP UP wale gheu nako")
-            show_df = radar_df
-    elif radar_filter == "FAKT SELL Wale":
-        show_df = radar_df[radar_df['Signal']=="🔴 SELL"]
-        if show_df.empty:
-            st.warning("Aaj SELL nahi")
-            show_df = radar_df
-    elif radar_filter == "FAKT GAP UP Wale":
-        show_df = radar_df[radar_df['Signal'].str.contains("GAP")]
-        if show_df.empty:
-            show_df = radar_df
-    else:
-        show_df = radar_df
-    st.dataframe(show_df, use_container_width=True)
+    st.dataframe(radar_df, use_container_width=True)
     b = len(radar_df[radar_df['Signal']=="✅ BUY"])
-    s = len(radar_df[radar_df['Signal']=="🔴 SELL"])
-    g = len(radar_df[radar_df['Signal'].str.contains("GAP")])
-    st.write(f"📋 SUMMARY: Total {len(radar_df)} - ✅ KHARA BUY: {b} - 🔴 SELL: {s} - 🟡 GAP UP/DOWN (NO CHASE): {g} - ⏳ WAIT: {len(radar_df)-b-s-g}")
-    if b>0:
-        tb = radar_df[radar_df['Signal']=="✅ BUY"].iloc[0]
-        st.success(f"🏆 TOP KHARA BUY: {tb['Stock']} @ ₹{tb['LTP']} - {tb['BUY/SELL Time']} la BUY aala hota - +{tb['Change %']}%")
-    if g>0:
-        st.warning(f"⚠️ GAP UP wale {g} share - Tyanna hath lavu nako - Te aadhich vadhlele aahet")
-    if s>0:
-        ts = radar_df[radar_df['Signal']=="🔴 SELL"].iloc[0]
-        st.error(f"📉 TOP SELL: {ts['Stock']} @ ₹{ts['LTP']} - {ts['BUY/SELL Time']} la SELL aala - {ts['Change %']}%")
-else:
-    st.warning("Data milat nahi")
+    st.write(f"📋 SUMMARY: ✅ KHARA BUY: {b} - Var BUY Button varun ghe")
 
-# ===== 6. NEWS =====
+# ===== MINI =====
 st.divider()
-st.subheader("📰 NEWS + CRUDE ALERT")
-if crude_price > 90:
-    st.error(f"🛢️ CRUDE ${crude_price:.2f} - $90 var - Risk jast")
-elif crude_price > 80:
-    st.warning(f"🛢️ Crude ${crude_price:.2f} - Qty kami thev")
-else:
-    st.success(f"🛢️ Crude ${crude_price:.2f} - Padtoy - India sathi changla")
-st.info("🏛️ RBI: 4 Dec 2026 - Repo 6.00% - 50 bps hike - GDP 7.5%")
-st.info("🏛️ Fed Meeting: 8-9 Dec - 25 bps hike chi shakyata - Global cautious")
-news = st.text_area("Aajchi News Tak:", "")
-if news:
-    if "war" in news.lower() or "crude" in news.lower() or "tariff" in news.lower():
-        st.error("⚠️ Negative News - Qty kami")
-    elif "gdp" in news.lower() or "good" in news.lower():
-        st.success("✅ Positive - Dip var BUY")
+st.header("1️⃣ MINI - FAKT MINI")
+st.success("📌 CRUDE MINI RULE: ₹7720 DIP BUY - SL ₹7620 - Target ₹7900 - Fakt 1 Lot MINI - Var BUY Button varun ghe")
 
-# ===== 7. P&L =====
+# ===== P&L DIARY - BAND ZALELYA TRADES =====
 st.divider()
-st.subheader("💰 P&L DIARY")
-if "trades" not in st.session_state:
-    st.session_state.trades = []
-c1, c2, c3, c4 = st.columns(4)
-with c1: trade_stock = st.selectbox("Stock:", ["NIFTY CE","NIFTY PE","CRUDEOILM","GOLDM","SILVERM","HDFC Bank","TCS","TATA MOTORS"])
-with c2: trade_type = st.selectbox("BUY/SELL:", ["BUY","SELL"])
-with c3: trade_qty = st.number_input("Qty:", min_value=1, value=50)
-with c4: trade_pnl = st.number_input("P&L (₹):", value=0)
-if st.button("➕ Trade Add Kar"):
-    st.session_state.trades.append({"Date": now.strftime("%d-%b"), "Time": now.strftime("%H:%M:%S"), "Stock": trade_stock, "Type": trade_type, "Qty": trade_qty, "P&L": trade_pnl})
-    st.success("Add zala!")
+st.subheader("💰 P&L DIARY - Band Zalelya Trades")
 if st.session_state.trades:
     pnl_df = pd.DataFrame(st.session_state.trades)
     st.dataframe(pnl_df, use_container_width=True)
     total = pnl_df['P&L'].sum()
     st.success(f"💰 Total P&L: ₹{total}") if total>=0 else st.error(f"💸 Total P&L: ₹{total}")
-
-# ===== 8. BACKTEST =====
-st.divider()
-st.subheader("🧪 BACKTEST")
-backtest_data = [
-    {"Date": "04 Dec", "NIFTY": 25741, "Rule": "NO TRADE", "Result": "✅ Barobar"},
-    {"Date": "03 Dec", "NIFTY": 25648, "Rule": "NO TRADE", "Result": "✅ Barobar"},
-    {"Date": "01 Dec", "NIFTY": 25893, "Rule": "CE BUY", "Result": "✅ Profit"},
-]
-st.dataframe(pd.DataFrame(backtest_data), use_container_width=True)
+else:
+    st.info("Aajun kahi Band Trade nahi - EXIT dabla ki ithe yeil")
 
 st.divider()
-st.markdown("**SAGAR AI PRO v3.3 - GAP UP FIX - Sagar Shirke - 9:45 Rule Pal - Fakt MINI - GAP UP la NO CHASE**")
+st.markdown("**SAGAR AI PRO v3.4 - BUY BUTTON - Sagar Shirke - 9:45 Rule Pal - Fakt MINI**")
