@@ -3,26 +3,38 @@ import pandas as pd
 import yfinance as yf
 from datetime import datetime, time
 import pytz
+import time
 
-st.set_page_config(page_title="SAGAR AI PRO v3.6 - ERROR FIX", layout="wide")
-st.title("🔥 SAGAR AI PRO v3.6 - CRUDE POSITION + ERROR FIX")
+st.set_page_config(page_title="SAGAR AI PRO v3.8 - PURN CODE", layout="wide")
+st.title("🔥 SAGAR AI PRO v3.8 - PURN CODE")
+
+# ===== AUTO REFRESH =====
+auto = st.toggle("🔄 AUTO REFRESH ON - 30 Sec ni swatah badlel", value=True)
+if auto:
+    st.write("✅ Auto Refresh CHALU aahe - 30 sec ni bhav badlel")
+    time.sleep(30)
+    st.rerun()
+else:
+    st.write("⏸️ Auto Refresh BAND aahe - Refresh Button dabava lagel")
 
 ist = pytz.timezone('Asia/Kolkata')
 now = datetime.now(ist)
 st.info(f"🕒 Aata: {now.strftime('%H:%M:%S')} | Date: {now.strftime('%d %b %Y')}")
 
-if st.button("🔄 Reset Kar"):
+if st.button("🔄 Udya Sathi Reset Kar"):
     st.session_state.signal_945 = None
     st.session_state.positions = []
+    st.session_state.trades = []
     st.rerun()
 
-# USDINR
+# ===== USDINR =====
 try:
     usdinr_df = yf.Ticker("USDINR=X").history(period="1d", interval="5m")
     USDINR = round(float(usdinr_df['Close'].iloc[-1]), 2) if not usdinr_df.empty else 92.54
 except:
     USDINR = 92.54
 
+# ===== LIVE MARKET =====
 st.subheader("📊 LIVE MARKET - MCX BHAVAT")
 col1, col2, col3, col4 = st.columns(4)
 try:
@@ -41,7 +53,7 @@ col2.metric("BANKNIFTY", f"{bank_price:.2f}", "Res: 64500 | Sup: 64000")
 col3.metric("CRUDE MCX (₹)", f"₹{mcx_crude:.2f}", f"WTI ${wti_usd} x ₹{USDINR}")
 col4.metric("USD/INR", f"₹{USDINR}", "Dollar Rate")
 
-# 9:45 ALERT
+# ===== 9:45 ALERT =====
 st.divider()
 st.subheader("⏰ 9:45 ALERT")
 current_time = now.time()
@@ -70,7 +82,7 @@ else:
     else:
         st.info(f"🟡 9:45 SIGNAL: NO TRADE - WAIT")
 
-# LTP FUNCTION - CRUDE FIX
+# ===== LTP FUNCTION =====
 def get_ltp(stock_name):
     try:
         if stock_name == "CRUDEOILM":
@@ -95,7 +107,7 @@ def get_ltp(stock_name):
     except:
         return 0
 
-# POSITION
+# ===== POSITION - BUY / SELL =====
 st.divider()
 st.header("🟢 LIVE POSITION - BUY / SELL")
 if "positions" not in st.session_state:
@@ -139,7 +151,6 @@ with c5:
         else:
             st.error("Price 0 aahe")
 
-# LIVE POSITIONS - FIXED IF ELSE - NO TERNARY
 if st.session_state.positions:
     st.subheader("📋 Chaloo Positions - Live P&L")
     pos_rows = []
@@ -163,12 +174,10 @@ if st.session_state.positions:
     pos_df = pd.DataFrame(pos_rows)
     st.dataframe(pos_df, use_container_width=True)
     total_pnl = pos_df["P&L (₹)"].sum()
-    # FIX - Yalach DeltaGenerator error yet hota - Aata if/else vapralay
     if total_pnl >= 0:
         st.success(f"💰 Total Live P&L: ₹{total_pnl}")
     else:
         st.error(f"💸 Total Live P&L: ₹{total_pnl}")
-
     for i, p in enumerate(list(st.session_state.positions)):
         col_a, col_b = st.columns([3,1])
         with col_a:
@@ -188,7 +197,7 @@ if st.session_state.positions:
 else:
     st.info("Aajun kahi Position nahi - Varun CRUDEOILM nivdun BUY dab")
 
-# MINI
+# ===== MINI =====
 st.divider()
 st.header("1️⃣ MINI - MCX BHAVAT")
 st.write(f"**CRUDEOILM - LTP ₹{mcx_crude}**")
@@ -199,9 +208,9 @@ elif mcx_crude <= 7620:
 else:
     st.warning(f"⏳ CRUDEOILM - ₹{mcx_crude} - 7620-7720 madhe adaklay - WAIT")
 
-# EQUITY
+# ===== EQUITY =====
 st.divider()
-st.header("2️⃣ EQUITY")
+st.header("2️⃣ EQUITY - GAP FIX")
 symbols = {"HDFC Bank":"HDFCBANK.NS","ICICI":"ICICIBANK.NS","TCS":"TCS.NS","Infosys":"INFY.NS","Reliance":"RELIANCE.NS","Axis":"AXISBANK.NS","Titan":"TITAN.NS","HAL":"HAL.NS","BEL":"BEL.NS","ITC":"ITC.NS","SBIN":"SBIN.NS","TATA MOTORS":"TATAMOTORS.NS"}
 radar_rows = []
 for name, sym in symbols.items():
@@ -248,7 +257,53 @@ for name, sym in symbols.items():
 if radar_rows:
     st.dataframe(pd.DataFrame(radar_rows).sort_values("Change %", ascending=False), use_container_width=True)
 
-# P&L DIARY - FIXED
+# ===== CHART - MOBILE SATHI =====
+st.divider()
+st.header("📈 CHART - MOBILE VAR BAGHAYLA")
+chart_stock = st.selectbox("Chart sathi Stock Nivad:", ["NIFTY","BANKNIFTY","CRUDEOILM","SBIN","HDFC Bank","RELIANCE"], key="chart_select")
+def get_chart_data(name):
+    try:
+        if name == "NIFTY":
+            df = yf.Ticker("^NSEI").history(period="1d", interval="5m")
+        elif name == "BANKNIFTY":
+            df = yf.Ticker("^NSEBANK").history(period="1d", interval="5m")
+        elif name == "CRUDEOILM":
+            df = yf.Ticker("CL=F").history(period="1d", interval="5m")
+            df['Close'] = df['Close'] * USDINR
+            df['Open'] = df['Open'] * USDINR
+            df['High'] = df['High'] * USDINR
+            df['Low'] = df['Low'] * USDINR
+        elif name == "SBIN":
+            df = yf.Ticker("SBIN.NS").history(period="1d", interval="5m")
+        elif name == "HDFC Bank":
+            df = yf.Ticker("HDFCBANK.NS").history(period="1d", interval="5m")
+        elif name == "RELIANCE":
+            df = yf.Ticker("RELIANCE.NS").history(period="1d", interval="5m")
+        else:
+            df = yf.Ticker("^NSEI").history(period="1d", interval="5m")
+        return df
+    except:
+        return pd.DataFrame()
+
+chart_df = get_chart_data(chart_stock)
+if not chart_df.empty:
+    st.write(f"**{chart_stock} - Aajcha Chart - 5 Min - Live**")
+    st.line_chart(chart_df['Close'], use_container_width=True)
+    last_price = round(float(chart_df['Close'].iloc[-1]), 2)
+    first_price = round(float(chart_df['Open'].iloc[0]), 2)
+    chg_chart = round(last_price - first_price, 2)
+    if chg_chart >= 0:
+        st.success(f"📈 {chart_stock} - Aata: ₹{last_price} - Sakal pasun +₹{chg_chart} - Var chaloy")
+    else:
+        st.error(f"📉 {chart_stock} - Aata: ₹{last_price} - Sakal pasun ₹{chg_chart} - Khali chaloy")
+    high_p = round(float(chart_df['High'].max()), 2)
+    low_p = round(float(chart_df['Low'].min()), 2)
+    st.write(f"**Aajcha High: ₹{high_p} | Aajcha Low: ₹{low_p} | Aata: ₹{last_price}**")
+    st.write(f"**High tutla tar BUY - Low tutla tar SELL - Madhe asel tar WAIT**")
+else:
+    st.warning("Chart sathi Data milala nahi - 1 min ni Refresh kar")
+
+# ===== P&L DIARY =====
 st.divider()
 st.subheader("💰 P&L DIARY - Band Zalelya Trades")
 if st.session_state.trades:
@@ -263,4 +318,4 @@ else:
     st.info("Aajun Band Trade nahi")
 
 st.divider()
-st.markdown("**SAGAR AI PRO v3.6 - ERROR FIX - Sagar Shirke - Fakt MINI**")
+st.markdown("**SAGAR AI PRO v3.8 - PURN CODE - Sagar Shirke - Fakt MINI**")
