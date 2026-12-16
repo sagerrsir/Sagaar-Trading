@@ -3,173 +3,150 @@ import yfinance as yf
 import pandas as pd
 from datetime import datetime
 
-st.set_page_config(page_title="SAGAR AI - Purn Market Study", page_icon="🔥")
-st.title("🔥 SAGAR AI - PURN MARKET STUDY")
-st.write("Sampurn Market - Ekach App madhe")
+st.set_page_config(page_title="SAGAR AI - All Shares", page_icon="🔥", layout="wide")
+st.title("🔥 SAGAR AI - SAGLE SHARES - BUY / SELL")
+st.write("NIFTY 50 + BANK NIFTY + SENSEX - Pratek Share - Kiti Vadla + BUY/SELL")
 
 RES = 25809
 SUP = 25483
 BANK_RES = 64383
 BANK_SUP = 64199
 
-# 4 BUTTON
-c1, c2, c3, c4 = st.columns(4)
-with c1:
-    b1 = st.button("📱 9:15 SIGNAL", use_container_width=True)
-with c2:
-    b2 = st.button("🤖 9:45 BOT", use_container_width=True)
-with c3:
-    b3 = st.button("📊 PURN STUDY", use_container_width=True)
-with c4:
-    b4 = st.button("💰 MONEY PLAN", use_container_width=True)
+# ===== SHARE LIST - NSE TICKER =====
+NIFTY50 = {
+"RELIANCE": "RELIANCE.NS", "HDFCBANK": "HDFCBANK.NS", "ICICIBANK": "ICICIBANK.NS",
+"INFY": "INFY.NS", "TCS": "TCS.NS", "BHARTIARTL": "BHARTIARTL.NS",
+"ITC": "ITC.NS", "SBIN": "SBIN.NS", "LICI": "LICI.NS",
+"LT": "LT.NS", "HCLTECH": "HCLTECH.NS", "TITAN": "TITAN.NS",
+"AXISBANK": "AXISBANK.NS", "KOTAKBANK": "KOTAKBANK.NS", "SUNPHARMA": "SUNPHARMA.NS",
+"MARUTI": "MARUTI.NS", "ULTRACEMCO": "ULTRACEMCO.NS", "NTPC": "NTPC.NS",
+"ONGC": "ONGC.NS", "POWERGRID": "POWERGRID.NS", "M&M": "M&M.NS",
+"TATAMOTORS": "TATAMOTORS.NS", "TATASTEEL": "TATASTEEL.NS", "JSWSTEEL": "JSWSTEEL.NS",
+"ADANIENT": "ADANIENT.NS", "ADANIPORTS": "ADANIPORTS.NS", "ASIANPAINT": "ASIANPAINT.NS",
+"BAJFINANCE": "BAJFINANCE.NS", "BAJAJFINSV": "BAJAJFINSV.NS", "NESTLEIND": "NESTLEIND.NS",
+"HINDUNILVR": "HINDUNILVR.NS", "GRASIM": "GRASIM.NS", "COALINDIA": "COALINDIA.NS",
+"BPCL": "BPCL.NS", "HINDALCO": "HINDALCO.NS", "DIVISLAB": "DIVISLAB.NS",
+"DRREDDY": "DRREDDY.NS", "CIPLA": "CIPLA.NS", "APOLLOHOSP": "APOLLOHOSP.NS",
+"TECHM": "TECHM.NS", "WIPRO": "WIPRO.NS", "TATACONSUM": "TATACONSUM.NS",
+"EICHERMOT": "EICHERMOT.NS", "HEROMOTOCO": "HEROMOTOCO.NS", "BRITANNIA": "BRITANNIA.NS",
+"SHRIRAMFIN": "SHRIRAMFIN.NS", "BEL": "BEL.NS", "TRENT": "TRENT.NS", "JIOFIN": "JIOFIN.NS"
+}
+BANKNIFTY = {
+"HDFCBANK": "HDFCBANK.NS", "ICICIBANK": "ICICIBANK.NS", "SBIN": "SBIN.NS",
+"AXISBANK": "AXISBANK.NS", "KOTAKBANK": "KOTAKBANK.NS", "PNB": "PNB.NS",
+"BANKBARODA": "BANKBARODA.NS", "CANBK": "CANBK.NS", "UNIONBANK": "UNIONBANK.NS",
+"IDFCFIRSTB": "IDFCFIRSTB.NS", "FEDERALBNK": "FEDERALBNK.NS", "AUBANK": "AUBANK.NS"
+}
+SENSEX = {
+"RELIANCE": "RELIANCE.NS", "HDFCBANK": "HDFCBANK.NS", "ICICIBANK": "ICICIBANK.NS",
+"INFY": "INFY.NS", "TCS": "TCS.NS", "BHARTIARTL": "BHARTIARTL.NS",
+"ITC": "ITC.NS", "SBIN": "SBIN.NS", "LT": "LT.NS", "HCLTECH": "HCLTECH.NS",
+"TITAN": "TITAN.NS", "AXISBANK": "AXISBANK.NS", "KOTAKBANK": "KOTAKBANK.NS",
+"SUNPHARMA": "SUNPHARMA.NS", "MARUTI": "MARUTI.NS", "ULTRACEMCO": "ULTRACEMCO.NS",
+"NTPC": "NTPC.NS", "ONGC": "ONGC.NS", "POWERGRID": "POWERGRID.NS",
+"M&M": "M&M.NS", "TATAMOTORS": "TATAMOTORS.NS", "TATASTEEL": "TATASTEEL.NS",
+"JSWSTEEL": "JSWSTEEL.NS", "ADANIPORTS": "ADANIPORTS.NS", "ASIANPAINT": "ASIANPAINT.NS",
+"BAJFINANCE": "BAJFINANCE.NS", "HINDUNILVR": "HINDUNILVR.NS", "NESTLEIND": "NESTLEIND.NS",
+"TECHM": "TECHM.NS", "BEL": "BEL.NS"
+}
 
-st.divider()
-
-# ===== 1 - SIGNAL =====
-if b1:
-    st.subheader("📱 DAILY SIGNAL - 9:15")
-    symbols = {"NIFTY": "^NSEI", "BANKNIFTY": "^NSEBANK", "CRUDE": "CL=F", "GOLD": "GC=F", "SILVER": "SI=F", "USDINR": "USDINR=X"}
-    for name, sym in symbols.items():
+# ===== FUNCTION - SHARE CHA DATA + BUY/SELL =====
+def show_share_list(title, share_dict):
+    st.subheader(title)
+    st.write(f"Total Shares: {len(share_dict)} | Khali pratek share samor BUY/SELL bagh")
+    # Search
+    search = st.text_input(f"{title} madhe Search kar - Naav tak", key=title)
+    rows = []
+    for name, sym in share_dict.items():
+        if search and search.upper() not in name:
+            continue
         try:
             df = yf.download(sym, period="5d", interval="1d", progress=False)
             if isinstance(df.columns, pd.MultiIndex):
                 df.columns = df.columns.get_level_values(0)
             df = df.dropna()
+            if len(df) < 2:
+                continue
             close = float(df['Close'].iloc[-1])
             prev = float(df['Close'].iloc[-2])
             chg = (close-prev)/prev*100
             ema9 = float(df['Close'].ewm(span=9).mean().iloc[-1])
             ema21 = float(df['Close'].ewm(span=21).mean().iloc[-1])
-            st.write(f"📊 **{name}: {close:.2f} ({chg:+.2f}%)** | EMA9: {ema9:.2f} | EMA21: {ema21:.2f}")
             if close > ema9 > ema21:
-                st.success(f"✅ {name} - STRONG BUY")
+                signal = "🟢 BUY"
+                action = f"BUY - Entry {close:.2f} | SL {close*0.99:.2f} | TGT {close*1.02:.2f}"
             elif close < ema9 < ema21:
-                st.error(f"🔻 {name} - STRONG SELL")
+                signal = "🔴 SELL"
+                action = f"SELL - Entry {close:.2f} | SL {close*1.01:.2f} | TGT {close*0.98:.2f}"
             else:
-                st.warning(f"🟡 {name} - WAIT")
+                signal = "🟡 WAIT"
+                action = "WAIT - Sideways - Trade nako"
+            rows.append({"Share": name, "Bhav": round(close,2), "Vadla/Padla %": round(chg,2), "EMA9": round(ema9,2), "EMA21": round(ema21,2), "Signal": signal, "BUY/SELL Plan": action})
         except:
-            st.write(f"{name} - Data nahi")
+            continue
+    if rows:
+        df_show = pd.DataFrame(rows)
+        # Sort - Jast vadlele var
+        df_show = df_show.sort_values(by="Vadla/Padla %", ascending=False)
+        st.dataframe(df_show, use_container_width=True, hide_index=True)
+        # Top 3
+        st.write("🔥 **AAJCHE TOP 3 VADLELE:**")
+        for i, r in df_show.head(3).iterrows():
+            st.success(f"{r['Share']} - {r['Vadla/Padla %']}% - {r['Signal']} - {r['BUY/SELL Plan']}")
+        st.write("🔻 **AAJCHE TOP 3 PADLELE:**")
+        for i, r in df_show.tail(3).iterrows():
+            st.error(f"{r['Share']} - {r['Vadla/Padla %']}% - {r['Signal']} - {r['BUY/SELL Plan']}")
+        # Ek Share nivadun detail
+        st.markdown("### 👇 EK SHARE NIVAD - TYACHA FULL BUY/SELL PLAN BAGH")
+        sel = st.selectbox(f"{title} - Share Nivad", list(share_dict.keys()), key=f"sel_{title}")
+        row = df_show[df_show['Share']==sel]
+        if not row.empty:
+            r = row.iloc[0]
+            st.info(f"**{r['Share']}** - Bhav Rs {r['Bhav']} - {r['Vadla/Padla %']}% - {r['Signal']}")
+            st.write(f"**PLAN:** {r['BUY/SELL Plan']}")
+            st.write("⚠️ 1 Lot ch ghe - SL lavlyashivay trade nako")
+    else:
+        st.write("Data yetoy - 10 sec thamb - Parat try kar")
 
-# ===== 2 - BOT =====
-elif b2:
-    st.subheader("🤖 TRADING BOT - 9:45")
-    try:
-        df = yf.download("^NSEI", period="1d", interval="5m", progress=False)
-        if isinstance(df.columns, pd.MultiIndex):
-            df.columns = df.columns.get_level_values(0)
-        df = df.dropna()
-        price = float(df['Close'].iloc[-1])
-        st.write(f"📊 NIFTY: **{price:.2f}** | RES: {RES} | SUP: {SUP}")
-        if price > RES:
-            st.success(f"🟢 CE BUY - ENTRY {price:.2f} | SL {RES-69:.2f} | TGT {price+111:.2f} / {price+211:.2f}")
-        elif price < SUP:
-            st.error(f"🔴 PE BUY - ENTRY {price:.2f} | SL {SUP+67:.2f} | TGT {price-103:.2f} / {price-183:.2f}")
-        else:
-            st.warning(f"🟡 WAIT - MADHE AAHE - NO TRADE | RES pasun {RES-price:.2f} | SUP pasun {price-SUP:.2f}")
-    except:
-        st.write("Data nahi milala")
+# ===== 5 BUTTON =====
+c1,c2,c3,c4,c5 = st.columns(5)
+with c1: b_nifty = st.button("📈 NIFTY 50", use_container_width=True)
+with c2: b_bank = st.button("🏦 BANK NIFTY", use_container_width=True)
+with c3: b_sensex = st.button("📊 SENSEX", use_container_width=True)
+with c4: b_study = st.button("📋 PURN STUDY", use_container_width=True)
+with c5: b_money = st.button("💰 MONEY", use_container_width=True)
 
-# ===== 3 - PURN MARKET STUDY - NAVIN =====
-elif b3:
-    st.subheader("📊 PURN MARKET STUDY - SAMPURN")
-    st.write("="*30)
+st.divider()
 
-    # NIFTY STUDY
-    st.markdown("### 1️⃣ NIFTY 50")
-    try:
-        df = yf.download("^NSEI", period="10d", interval="1d", progress=False)
-        if isinstance(df.columns, pd.MultiIndex):
-            df.columns = df.columns.get_level_values(0)
-        df = df.dropna()
-        close = float(df['Close'].iloc[-1])
-        prev = float(df['Close'].iloc[-2])
-        high5 = float(df['High'].tail(5).max())
-        low5 = float(df['Low'].tail(5).min())
-        chg = (close-prev)/prev*100
-        st.write(f"Close: **{close:.2f} ({chg:+.2f}%)** | 5 Divas High: {high5:.2f} | Low: {low5:.2f}")
-        st.write(f"RES: {RES} | SUP: {SUP}")
-        if close > RES:
-            st.success("NIFTY RES var aahe - Bullish - CE bagh")
-        elif close < SUP:
-            st.error("NIFTY SUP khali aahe - Bearish - PE bagh")
-        else:
-            st.warning("NIFTY madhe adakla aahe - Sideways - Wait kar")
-        # Score
-        score = 50
-        if close > RES: score = 72
-        elif close < SUP: score = 32
-        elif close > prev: score = 62
-        else: score = 48
-        st.progress(score/100)
-        st.write(f"**NIFTY SCORE: {score}/100**")
-    except:
-        st.write("NIFTY Data nahi")
-
-    # BANKNIFTY STUDY
-    st.markdown("### 2️⃣ BANKNIFTY")
-    try:
-        df = yf.download("^NSEBANK", period="10d", interval="1d", progress=False)
-        if isinstance(df.columns, pd.MultiIndex):
-            df.columns = df.columns.get_level_values(0)
-        df = df.dropna()
-        close = float(df['Close'].iloc[-1])
-        prev = float(df['Close'].iloc[-2])
-        chg = (close-prev)/prev*100
-        st.write(f"Close: **{close:.2f} ({chg:+.2f}%)** | RES: {BANK_RES} | SUP: {BANK_SUP}")
-        st.write("⚠️ COURT: PSU Bank var SC Pension Order cha dabav aahe - PSU Bank madhe hath lavu nako")
-        st.write("✅ Private Bank / SBI stable aahe - 63,900 khali aala tarach bagh")
-        if close > BANK_RES:
-            st.success("BANK Bullish - BUY bagh")
-        elif close < BANK_SUP:
-            st.error("BANK Bearish - SELL bagh")
-        else:
-            st.warning("BANK Chop Zone madhe - NO TRADE")
-    except:
-        st.write("BANK Data nahi")
-
-    # CRUDE + GOLD
-    st.markdown("### 3️⃣ CRUDE / GOLD / SILVER")
-    for name, sym in {"CRUDE": "CL=F", "GOLD": "GC=F", "SILVER": "SI=F"}.items():
-        try:
-            df = yf.download(sym, period="5d", interval="1d", progress=False)
-            if isinstance(df.columns, pd.MultiIndex):
-                df.columns = df.columns.get_level_values(0)
-            df = df.dropna()
-            close = float(df['Close'].iloc[-1])
-            prev = float(df['Close'].iloc[-2])
-            chg = (close-prev)/prev*100
-            st.write(f"**{name}: {close:.2f} ({chg:+.2f}%)**")
-        except:
-            st.write(f"{name} Data nahi")
-    st.write("🛢️ CRUDE khali rahila tar India sathi changla - OMC / Paint / Airline la fayda")
-    st.write("🥇 GOLD vadhla tar Market madhe bhiti aahe - Safe Haven")
-
-    # GIFT + FINAL PLAN
-    st.markdown("### 4️⃣ GIFT NIFTY + FINAL PLAN")
-    st.write("GIFT NIFTY sakali 7 vajta check kar - Jar +100 asel tar Gap-Up, -100 asel tar Gap-Down")
-    st.write("**TUZA FINAL PLAN - 9:45 CHA RULE:**")
-    st.success(f"NIFTY {RES} var gela tar CE BUY - SL {RES-69} - TGT {RES+111} / {RES+211}")
-    st.error(f"NIFTY {SUP} khali gela tar PE BUY - SL {SUP+67} - TGT {SUP-103} / {SUP-183}")
-    st.warning(f"NIFTY {SUP} - {RES} madhe asel tar NO TRADE - 1 ch Trade - Dusra nako")
-    st.info("⚠️ He educational study aahe - SEBI advice nahi - SL lavach - Profit cha 50% SIP la tak")
-
-# ===== 4 - MONEY =====
-elif b4:
+if b_nifty:
+    show_share_list("📈 NIFTY 50 - SAGLE 50 SHARES", NIFTY50)
+elif b_bank:
+    show_share_list("🏦 BANK NIFTY - 12 BANKS", BANKNIFTY)
+elif b_sensex:
+    show_share_list("📊 SENSEX - 30 SHARES", SENSEX)
+elif b_study:
+    st.subheader("📋 PURN MARKET STUDY")
+    st.write(f"NIFTY RES: {RES} | SUP: {SUP} | BANK RES: {BANK_RES} | SUP: {BANK_SUP}")
+    st.success(f"NIFTY {RES} var CE - SL {RES-69} - TGT {RES+111}")
+    st.error(f"NIFTY {SUP} khali PE - SL {SUP+67} - TGT {SUP-103}")
+    st.warning(f"MADHE ASEL TAR NO TRADE - Fakt 1 Trade")
+    st.write("⚠️ COURT: PSU Bank var SC Pension Order cha dabav - PSU Bank madhe hath lavu nako")
+    st.write("🛢️ CRUDE khali rahila tar OMC / Paint la fayda")
+elif b_money:
     st.subheader("💰 MONEY PLAN")
-    roj = st.number_input("Roj Trading madhun kiti?", value=500)
-    sip = st.number_input("Mahina SIP la kiti?", value=5000)
+    roj = st.number_input("Roj kiti?", value=500)
+    sip = st.number_input("Mahina SIP?", value=5000)
     varsh = st.number_input("Kiti Varsh?", value=3)
     m_trad = roj*20
     v_trad = m_trad*12*varsh
-    st.write(f"📈 TRADING: Rs {m_trad}/Mahina | {varsh} Varshat Rs {v_trad:,}")
     r=0.12/12; n=12*varsh
     sip_tot = sip*(((1+r)**n -1)/r)*(1+r)
-    st.write(f"🏦 SIP: Lavshil Rs {sip*n:,} | Total Rs {sip_tot:,.0f}")
-    st.success(f"🔥 TOTAL {varsh} VARSHANANTAR: Rs {v_trad+sip_tot:,.0f}")
-
+    st.success(f"TOTAL {varsh} Varshat: Rs {v_trad+sip_tot:,.0f}")
 else:
-    st.info("👆 Var 4 Button aahet - PURN STUDY sathi 3rd Button dab")
-    st.write("📱 9:15 - SIGNAL")
-    st.write("🤖 9:45 - BOT")
-    st.write("📊 PURN STUDY - NIFTY + BANK + CRUDE + GOLD + GIFT + FINAL PLAN")
-    st.write("💰 MONEY PLAN")
+    st.info("👆 Var 5 Button aahet - Je pahije te dab")
+    st.write("📈 NIFTY 50 dabla - 50 share chi list + kiti vadla + BUY/SELL")
+    st.write("🏦 BANK NIFTY dabla - 12 Bank chi list")
+    st.write("📊 SENSEX dabla - 30 share chi list")
+    st.write("📋 PURN STUDY dabla - Market cha full plan")
+    st.write("💰 MONEY dabla - Paisa kiti honar")
+    st.write("🔍 Pratek list madhe var Search pan aahe - Naav takla ki toch share yeil")
