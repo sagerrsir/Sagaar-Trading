@@ -1,4 +1,3 @@
-# 🔥 SAGAR AI - ALL IN ONE - STREAMLIT SATHI FINAL CODE
 import streamlit as st
 import yfinance as yf
 import pandas as pd
@@ -8,26 +7,22 @@ st.set_page_config(page_title="SAGAR AI - Trading App", page_icon="🔥")
 st.title("🔥 SAGAR AI - ALL IN ONE")
 st.write("1 Code madhe sagla - Button dabla ki ughdel")
 
-# ===== TUZE LEVELS - ROJ SAKALI ITHE BADAL =====
 RES = 25809
 SUP = 25483
 BANK_RES = 64383
 BANK_SUP = 64199
-# =================================================
 
-# ===== 3 BUTTON - TIME WISE =====
 col1, col2, col3 = st.columns(3)
 
 with col1:
-    btn_signal = st.button("📱 9:15\nDAILY SIGNAL", use_container_width=True)
+    btn_signal = st.button("📱 9:15 DAILY SIGNAL", use_container_width=True)
 with col2:
-    btn_bot = st.button("🤖 9:45\nTRADING BOT", use_container_width=True)
+    btn_bot = st.button("🤖 9:45 TRADING BOT", use_container_width=True)
 with col3:
-    btn_money = st.button("💰 SANDHYAKALI\nMONEY PLAN", use_container_width=True)
+    btn_money = st.button("💰 MONEY PLAN", use_container_width=True)
 
 st.divider()
 
-# ===== BUTTON 1 - CODE B - SIGNAL =====
 if btn_signal:
     st.subheader("📱 DAILY SIGNAL - 9:15")
     symbols = {"NIFTY": "^NSEI", "BANKNIFTY": "^NSEBANK", "CRUDE": "CL=F"}
@@ -53,7 +48,6 @@ if btn_signal:
             st.write(f"{name} - Data nahi milala")
     st.info(f"🎯 FINAL: NIFTY {RES} var CE, {SUP} khali PE | BANK {BANK_RES} var BUY, {BANK_SUP} khali SELL | 9:45 aadhi NO TRADE")
 
-# ===== BUTTON 2 - CODE A - BOT =====
 elif btn_bot:
     st.subheader("🤖 TRADING BOT - 9:45")
     try:
@@ -79,7 +73,6 @@ elif btn_bot:
     except Exception as e:
         st.write("Data nahi milala - Parat try kar")
 
-# ===== BUTTON 3 - CODE C - MONEY =====
 elif btn_money:
     st.subheader("💰 MONEY PLAN - SANDHYAKALI")
     roj_kamav = st.number_input("Roj Trading madhun kiti?", value=500)
@@ -89,7 +82,8 @@ elif btn_money:
     varsh_trading = mahina_trading * 12 * varsh
     st.write(f"📈 TRADING: Roj Rs {roj_kamav} x 20 divas = Rs {mahina_trading}/Mahina")
     st.write(f"   {varsh} Varshat: Rs {varsh_trading:,}")
-    r = 0.12/12; n = 12*varsh
+    r = 0.12/12
+    n = 12*varsh
     sip_total = mahina_sip * (((1+r)**n - 1)/r) * (1+r)
     sip_lavlela = mahina_sip * n
     st.write(f"🏦 SIP: Tu lavshil Rs {sip_lavlela:,} | Total Honar Rs {sip_total:,.0f} | Fayda Rs {sip_total-sip_lavlela:,.0f}")
